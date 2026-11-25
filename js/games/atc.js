@@ -10,6 +10,10 @@
     if (o.order === 'desc') t.reverse();
     if (o.order === 'board') t = BOARD.slice();
     if (o.bull) t.push(25);
+    if (o.order === 'random') {
+      // Fisher-Yates: jede Zahl (und Bull) genau einmal, zufällige Reihenfolge – für alle Spieler gleich
+      for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+    }
     return t;
   }
 
@@ -102,14 +106,15 @@
       const t = s.targets[p.idx];
       return h('div', { class: 'togo' + (i === s.cur ? ' active' : '') + (n > 2 ? ' compact' : '') + (p.done ? ' done' : '') },
         h('div', { class: 'name' }, p.name),
-        h('div', { class: 'big' }, p.done ? '✓' : (s.opts.hit === 'double' ? 'D' : s.opts.hit === 'triple' && t !== 25 ? 'T' : '') + label(t)),
+        h('div', { class: 'big target' + (p.done ? ' norest' : '') }, p.done ? '✓' : (s.opts.hit === 'double' ? 'D' : s.opts.hit === 'triple' && t !== 25 ? 'T' : '') + label(t)),
+        h('div', { class: 'mid' }, p.done ? 'fertig nach ' + p.fin + ' Darts' : p.idx + ' / ' + s.targets.length + ' geschafft'),
         h('div', { class: 'sub' }, 'Darts ' + p.darts + ' · Treffer ' + DG.fmt.pct(p.hits, p.darts)),
         h('div', { class: 'atc-track' }, s.targets.map((tt, k) => h('span', { class: k < p.idx ? 'ok' : k === p.idx ? 'now' : '' }, tt === 25 ? 'B' : tt))));
     })));
 
     const info = h('div', { class: 'info-row' },
       h('div', { class: 'info-pill' }, 'Runde ' + s.round),
-      h('div', { class: 'info-pill' }, 'Around the Clock · ' + modeTxt[s.opts.hit] + (s.opts.hit === 'any' && s.opts.skip ? ' · D/T springen' : '') + ' · ' + { asc: '1→20', desc: '20→1', board: 'im Uhrzeigersinn' }[s.opts.order]));
+      h('div', { class: 'info-pill' }, 'Around the Clock · ' + modeTxt[s.opts.hit] + (s.opts.hit === 'any' && s.opts.skip ? ' · D/T springen' : '') + ' · ' + { asc: '1→20', desc: '20→1', board: 'im Uhrzeigersinn', random: 'zufällige Reihenfolge' }[s.opts.order]));
 
     const maxR = Math.max(1, ...s.players.map(p => p.hist.length + 1));
     const rows = [];
@@ -191,8 +196,9 @@
     options: [
       { key: 'hit', label: 'Zählt als Treffer', type: 'pills', choices: [['any', 'jedes Segment'], ['double', 'nur Doubles'], ['triple', 'nur Triples']], def: 'any' },
       { key: 'skip', label: 'Double/Triple springt 2/3 Felder weiter', type: 'pills', choices: [[false, 'nein'], [true, 'ja']], def: false, showIf: o => o.hit === 'any' },
-      { key: 'order', label: 'Reihenfolge', type: 'pills', choices: [['asc', '1 → 20'], ['desc', '20 → 1'], ['board', 'im Uhrzeigersinn']], def: 'asc' },
-      { key: 'bull', label: 'Bull am Ende', type: 'pills', choices: [[true, 'ja'], [false, 'nein']], def: true },
+      { key: 'order', label: 'Reihenfolge', type: 'pills', choices: [['asc', '1 → 20'], ['desc', '20 → 1'], ['board', 'im Uhrzeigersinn'], ['random', 'Zufall']], def: 'asc',
+        hint: o => o.order === 'random' ? '1–20' + (o.bull ? ' und Bull' : '') + ' kommen in zufälliger Reihenfolge – jede Zahl genau einmal, für alle Spieler dieselbe Reihenfolge.' : '' },
+      { key: 'bull', label: 'Bull dabei (bei fester Reihenfolge als letztes Ziel)', type: 'pills', choices: [[true, 'ja'], [false, 'nein']], def: true },
       { key: 'end', label: 'Spielende', type: 'pills', choices: [['first', 'erster fertig (Runde zu Ende)'], ['all', 'alle fertig']], def: 'first' },
     ],
     create, render, onKey, results,

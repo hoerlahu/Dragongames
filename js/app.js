@@ -226,6 +226,7 @@
     else if (App.screen === 'game') parts = renderGame();
     else parts = renderResult();
     parts.forEach(p => p && root.appendChild(p));
+    DG.fitAll(root); // Texte und Tabellen in ihre Boxen einpassen
     // Wurfprotokoll immer ans Ende scrollen
     root.querySelectorAll('.sheet').forEach(e => {
       const cur = e.querySelector('.cur');
@@ -286,6 +287,9 @@
       else if (/^F([1-9]|1[0-2])$/.test(e.key)) e.preventDefault(); // z.B. F5 darf das Spiel nicht neu laden
     }
   });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
 
   window.addEventListener('beforeunload', e => {
     if (App.screen === 'game') { e.preventDefault(); e.returnValue = ''; }

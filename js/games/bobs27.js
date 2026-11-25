@@ -78,8 +78,8 @@
     root.appendChild(h('div', { class: 'togo-row' }, s.players.map((p, i) =>
       h('div', { class: 'togo' + (i === s.cur ? ' active' : '') + (n > 2 ? ' compact' : '') + (p.out ? ' done' : '') },
         h('div', { class: 'name' }, p.name),
-        h('div', { class: 'big' }, p.score),
-        h('div', { class: 'checkout' }, i === s.cur ? 'Ziel ' + label(t) : (p.out ? 'raus bei ' + label(p.outAt) : '')),
+        h('div', { class: 'big target' + (p.out ? ' norest' : '') }, p.out ? 'raus' : label(t)),
+        h('div', { class: 'mid' }, p.score + ' Punkte' + (p.out ? ' · raus bei ' + label(p.outAt) : '')),
         h('div', { class: 'sub' }, 'Doppelquote ' + DG.fmt.pct(p.hits, p.darts) + ' · Höchststand ' + p.best)))));
 
     const info = h('div', { class: 'info-row' },

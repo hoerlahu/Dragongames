@@ -74,8 +74,8 @@
     root.appendChild(h('div', { class: 'togo-row' }, s.players.map((p, i) =>
       h('div', { class: 'togo' + (i === s.cur ? ' active' : '') + (n > 2 ? ' compact' : '') },
         h('div', { class: 'name' }, p.name),
-        h('div', { class: 'big' }, p.hits),
-        h('div', { class: 'checkout' }, i === s.cur ? 'Ziel ' + dLabel(t) : ''),
+        h('div', { class: 'big target' }, dLabel(target(s, p))),
+        h('div', { class: 'mid' }, p.hits + (p.hits === 1 ? ' Punkt' : ' Punkte')),
         h('div', { class: 'sub' }, 'Aufnahme ' + Math.min(p.visits.length + 1, s.opts.visits) + '/' + s.opts.visits + ' · Quote ' + DG.fmt.pct(p.hits, p.darts))))));
 
     const info = h('div', { class: 'info-row' },
@@ -88,8 +88,8 @@
       rows.push(h('tr', null, h('td', { class: 'dc' }, r + 1), s.players.map((p, i) => {
         const v = p.visits[r];
         const show = list => list.map(d => h('span', { style: 'margin:0 .2em;' + (d.hit ? 'color:var(--accent)' : 'color:var(--muted);font-weight:500') }, dLabel(d.t) + (d.hit ? '✓' : '✗')));
-        if (v) return h('td', { class: 'sc', style: 'font-size:clamp(14px, min(1.4vw, 2.6vh), 22px)' }, show(v));
-        if (i === s.cur && r === p.visits.length) return h('td', { class: 'sc cur', style: 'font-size:clamp(14px, min(1.4vw, 2.6vh), 22px)' }, show(s.visit));
+        if (v) return h('td', { class: 'sc', style: 'font-size:calc(clamp(14px, min(1.4vw, 2.6vh), 22px) * var(--fs, 1))' }, show(v));
+        if (i === s.cur && r === p.visits.length) return h('td', { class: 'sc cur', style: 'font-size:calc(clamp(14px, min(1.4vw, 2.6vh), 22px) * var(--fs, 1))' }, show(s.visit));
         return h('td', { class: 'sc' }, '');
       })));
     }

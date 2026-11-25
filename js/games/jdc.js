@@ -111,8 +111,8 @@
       const lv = level(p.total);
       return h('div', { class: 'togo' + (i === s.cur ? ' active' : '') + (n > 2 ? ' compact' : '') },
         h('div', { class: 'name' }, p.name),
-        h('div', { class: 'big' }, p.total),
-        h('div', { class: 'checkout' }, i === s.cur ? 'Ziel ' + (st.type === 'sh' ? t : dLabel(t)) : ''),
+        h('div', { class: 'big target' }, st.type === 'sh' ? st.n : dLabel(i === s.cur ? t : st.list[0])),
+        h('div', { class: 'mid' }, p.total + ' Punkte'),
         h('div', { class: 'sub' }, h('span', { class: 'shirt', style: 'background:' + lv[2] }), ' Stufe ' + lv[1] + ' · Shanghais ' + p.shanghais + ' · Doppel ' + p.dblHits + '/21'));
     })));
 

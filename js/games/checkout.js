@@ -7,9 +7,11 @@
   /** aktuelles bzw. nächstes Ziel eines Spielers */
   const targetOf = (s, p) => isRandom(s) ? s.targets[p.tries] : p.target;
 
-  function newAttempt(s) {
-    const t = targetOf(s, s.players[s.cur]);
-    s.att = { target: t, rest: t, used: 0, visit: [], visits: [] };
+  /** Neuer Versuch für Spieler i. Jeder Spieler hat seinen eigenen laufenden Versuch (p.att);
+   *  s.att ist der Versuch des aktiven Spielers. Gewechselt wird nach jeder Aufnahme. */
+  function newAttempt(s, i) {
+    const t = targetOf(s, s.players[i]);
+    return { target: t, rest: t, used: 0, visit: [], visits: [] };
   }
 
   /** zufällige, checkbare Ziele – für alle Spieler dieselben, damit es fair bleibt */
@@ -32,7 +34,8 @@
       cur: 0, finished: false, winner: null,
     };
     if (opts.mode === 'random') s.targets = randomTargets(opts);
-    newAttempt(s);
+    s.players.forEach((p, i) => { p.att = newAttempt(s, i); });
+    s.att = s.players[0].att;
     return s;
   }
 
@@ -56,11 +59,17 @@
       if (s.opts.onFail === 'start') p.target = s.opts.start;
       else if (s.opts.onFail === 'back') p.target = Math.max(2, Math.min(170, p.target + (s.opts.dir === 'down' ? 1 : -1)));
     }
-    // nächster Spieler mit offenen Versuchen
+    // nächster Versuch dieses Spielers (startet bei seiner nächsten Aufnahme)
+    s.att = p.tries < s.opts.tries ? newAttempt(s, s.cur) : null;
+  }
+
+  /** Nach jeder Aufnahme: zum nächsten Spieler, der noch Versuche offen hat */
+  function nextTurn(s) {
+    s.players[s.cur].att = s.att;
     const n = s.players.length;
     for (let k = 1; k <= n; k++) {
       const idx = (s.cur + k) % n;
-      if (s.players[idx].tries < s.opts.tries) { s.cur = idx; newAttempt(s); return; }
+      if (s.players[idx].att) { s.cur = idx; s.att = s.players[idx].att; return; }
     }
     s.finished = true;
     let best = 0;
@@ -78,8 +87,9 @@
     if (!bust) a.rest -= score;
     a.visits.push({ s: score, b: bust, r: a.rest, d: list ? list.map(DG.dartLabel).join(' ') : null });
     a.visit = [];
-    if (a.rest === 0) { endAttempt(s, true); return; }
-    if (a.used >= s.opts.darts) endAttempt(s, false);
+    if (a.rest === 0) endAttempt(s, true);
+    else if (a.used >= s.opts.darts) endAttempt(s, false);
+    nextTurn(s);
   }
 
   async function submitTotal(s, score, ctx) {
@@ -137,11 +147,19 @@
 
     root.appendChild(h('div', { class: 'togo-row' }, s.players.map((p, i) => {
       const active = i === s.cur;
-      return h('div', { class: 'togo' + (active ? ' active' : '') + (n > 2 ? ' compact' : '') + (p.tries >= s.opts.tries ? ' done' : '') },
+      const pa = active ? a : p.att;
+      return h('div', { class: 'togo' + (active ? ' active' : '') + (n > 2 ? ' compact' : '') + (!pa ? ' done' : '') },
         h('div', { class: 'name' }, p.name),
-        h('div', { class: 'big' }, active ? restShown : (targetOf(s, p) ?? '–')),
-        h('div', { class: 'checkout' }, active ? DG.checkoutText(restShown, s.opts.outMode, Math.max(1, inVisit)) : ''),
-        h('div', { class: 'sub' }, (active ? 'Ziel ' + a.target + ' · ' : 'nächstes Ziel · ') + 'Versuch ' + Math.min(p.tries + 1, s.opts.tries) + '/' + s.opts.tries + ' · ✓ ' + p.ok));
+        // groß: der zu werfende Rest, klein darunter: der Checkout-Weg
+        ...(() => {
+          if (!pa) return [h('div', { class: 'big' }, '✓')];
+          const rest = active ? restShown : pa.rest;
+          const darts = active ? Math.max(1, inVisit) : Math.min(3, s.opts.darts - pa.used);
+          return [h('div', { class: 'big' }, rest), h('div', { class: 'checkout' }, DG.checkoutText(rest, s.opts.outMode, darts))];
+        })(),
+        h('div', { class: 'sub' }, pa
+          ? 'Ziel ' + pa.target + ' · noch ' + (s.opts.darts - pa.used) + ' Darts · Versuch ' + (p.tries + 1) + '/' + s.opts.tries + ' · ✓ ' + p.ok
+          : 'fertig · ✓ ' + p.ok + '/' + s.opts.tries));
     })));
 
     const info = h('div', { class: 'info-row' },
@@ -157,6 +175,10 @@
         if (i === s.cur && r === p.tries) {
           const vs = a.visits.map(v => v.b ? 'Bust' : v.s).join(' · ');
           return h('td', { class: 'sc cur' + (s.inputMode === 'total' ? ' caret' : '') }, a.target + (vs ? ' → ' + vs : '') + (s.inputMode === 'total' ? ' · ' + ui.typed : ''));
+        }
+        if (r === p.tries && p.att && p.att.visits.length) {
+          // laufender Versuch eines wartenden Spielers
+          return h('td', { class: 'sc', style: 'color:var(--muted)' }, p.att.target + ' → ' + p.att.visits.map(v => v.b ? 'Bust' : v.s).join(' · '));
         }
         return h('td', { class: 'sc' }, '');
       })));
@@ -221,7 +243,7 @@
         { key: 'tries', label: 'Versuche pro Spieler', type: 'pills', choices: [[5, '5'], [10, '10'], [15, '15'], [20, '20']], def: 10 },
         { key: 'outMode', label: 'Out', type: 'pills', choices: [['double', 'double out'], ['master', 'master out'], ['straight', 'straight out']], def: 'double' },
       ],
-      rulesText: 'Jeder Spieler spielt seinen kompletten Versuch am Stück, dann ist der Nächste dran. Bust beendet nur die Aufnahme, nicht den Versuch. Wer die meisten Checkouts schafft, gewinnt.',
+      rulesText: 'Die Spieler wechseln sich nach jeder Aufnahme ab; jeder hat seinen eigenen laufenden Versuch. Bust beendet nur die Aufnahme, nicht den Versuch. Wer die meisten Checkouts schafft, gewinnt.',
       create(names, opts) { const s = create(names, opts); s.title = title; return s; },
       render, onKey, results,
     });
@@ -242,7 +264,7 @@
       { key: 'tries', label: 'Versuche pro Spieler', type: 'pills', choices: [[5, '5'], [10, '10'], [15, '15'], [20, '20']], def: 10 },
       { key: 'outMode', label: 'Out', type: 'pills', choices: [['double', 'double out'], ['master', 'master out'], ['straight', 'straight out']], def: 'double' },
     ],
-    rulesText: 'Jede Runde wird eine zufällige, checkbare Zahl aus dem Bereich gezogen – alle Spieler bekommen dieselbe. Jeder hat die gewählte Anzahl Darts, um sie auszumachen. Bust beendet nur die Aufnahme. Wer die meisten Checkouts schafft, gewinnt.',
+    rulesText: 'Jede Runde wird eine zufällige, checkbare Zahl aus dem Bereich gezogen – alle Spieler bekommen dieselbe. Jeder hat die gewählte Anzahl Darts, um sie auszumachen; gewechselt wird nach jeder Aufnahme. Bust beendet nur die Aufnahme. Wer die meisten Checkouts schafft, gewinnt.',
     create(names, opts) { const s = create(names, { ...opts, mode: 'random' }); s.title = 'Checkout-Zufall'; return s; },
     render, onKey, results,
   });

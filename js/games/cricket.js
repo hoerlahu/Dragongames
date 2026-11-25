@@ -1,14 +1,25 @@
-/* Dragongames – Cricket (Standard, Cut Throat, ohne Punkte) */
+/* Dragongames – Cricket (Standard, Cut Throat, ohne Punkte; klassische Zahlen 15–20 oder Zufallszahlen) */
 'use strict';
 (function () {
   const h = DG.h;
-  const TARGETS = [20, 19, 18, 17, 16, 15, 25];
+  const STANDARD = [20, 19, 18, 17, 16, 15, 25];
+
+  /** Zielzahlen eines Legs: klassisch 15–20 + Bull oder 6 zufällige Zahlen aus 1–20 (absteigend) + Bull */
+  function pickTargets(opts) {
+    if (opts.numbers !== 'random') return STANDARD.slice();
+    const pool = [];
+    for (let i = 1; i <= 20; i++) pool.push(i);
+    const pick = [];
+    while (pick.length < 6) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return [...pick.sort((a, b) => b - a), 25];
+  }
   const MARK = ['', '╱', '✕', '⊗'];
 
-  function emptyMarks() { const m = {}; TARGETS.forEach(t => { m[t] = 0; }); return m; }
+  function emptyMarks(targets) { const m = {}; targets.forEach(t => { m[t] = 0; }); return m; }
 
   function startLeg(s) {
-    s.players.forEach(p => { p.marks = emptyMarks(); p.pts = 0; p.legMarks = 0; p.legDarts = 0; });
+    s.targets = pickTargets(s.opts); // bei Zufall: neue Zahlen in jedem Leg
+    s.players.forEach(p => { p.marks = emptyMarks(s.targets); p.pts = 0; p.legMarks = 0; p.legDarts = 0; });
     s.cur = s.legStarter; s.visit = []; s.round = 1; s.history = s.players.map(() => []);
   }
 
@@ -23,13 +34,13 @@
   }
 
   const closedBy = (p, t) => p.marks[t] >= 3;
-  const allClosed = p => TARGETS.every(t => closedBy(p, t));
+  const allClosed = (s, p) => s.targets.every(t => closedBy(p, t));
 
   function applyDart(s, dart) {
     const p = s.players[s.cur];
     const mode = s.opts.mode;
     let marksAdded = 0;
-    if (dart.m > 0 && TARGETS.includes(dart.n)) {
+    if (dart.m > 0 && s.targets.includes(dart.n)) {
       const t = dart.n;
       for (let k = 0; k < dart.m; k++) {
         if (p.marks[t] < 3) { p.marks[t]++; marksAdded++; continue; }
@@ -51,7 +62,7 @@
 
   function checkWin(s, i) {
     const p = s.players[i];
-    if (!allClosed(p)) return false;
+    if (!allClosed(s, p)) return false;
     const others = s.players.filter((o, k) => k !== i);
     let ok = true;
     if (s.opts.mode === 'standard') ok = others.every(o => p.pts >= o.pts);
@@ -78,7 +89,7 @@
     let best = 0;
     s.players.forEach((p, i) => {
       const b = s.players[best];
-      if (score(p) > score(b) || (score(p) === score(b) && TARGETS.reduce((a, t) => a + p.marks[t], 0) > TARGETS.reduce((a, t) => a + b.marks[t], 0))) best = i;
+      if (score(p) > score(b) || (score(p) === score(b) && s.targets.reduce((a, t) => a + p.marks[t], 0) > s.targets.reduce((a, t) => a + b.marks[t], 0))) best = i;
     });
     DG.toast('Rundenlimit erreicht');
     legWon(s, best);
@@ -114,14 +125,14 @@
       h('div', { class: 'togo' + (i === s.cur ? ' active' : '') + (n > 2 ? ' compact' : '') },
         i === s.legStarter ? h('span', { class: 'dot' }) : null,
         h('div', { class: 'name' }, p.name),
-        h('div', { class: 'big' }, s.opts.mode === 'noscore' ? TARGETS.filter(t => closedBy(p, t)).length + '/7' : p.pts),
+        h('div', { class: 'big' }, s.opts.mode === 'noscore' ? s.targets.filter(t => closedBy(p, t)).length + '/' + s.targets.length : p.pts),
         h('div', { class: 'sub' }, 'Legs: ' + p.legs + ' · MPR ' + mpr(p.st))))));
 
     // Tafel
     const head = two
       ? [h('th', { class: s.cur === 0 ? 'act' : '' }, s.players[0].name), h('th', null, ''), h('th', { class: s.cur === 1 ? 'act' : '' }, s.players[1].name)]
       : [h('th', null, ''), ...s.players.map((p, i) => h('th', { class: i === s.cur ? 'act' : '' }, p.name))];
-    const rows = TARGETS.map(t => {
+    const rows = s.targets.map(t => {
       const closedAll = s.players.every(p => closedBy(p, t));
       const mc = p => h('td', { class: 'm' + p.marks[t] }, h('span', { class: 'mark' }, MARK[p.marks[t]]));
       const tc = h('td', { class: 'target' }, t === 25 ? 'Bull' : t);
@@ -132,7 +143,7 @@
 
     const info = h('div', { class: 'info-row' },
       h('div', { class: 'info-pill' }, 'Leg ' + s.legNo + ' · Runde ' + s.round + (s.opts.roundLimit ? ' / ' + s.opts.roundLimit : '')),
-      h('div', { class: 'info-pill' }, 'Cricket ' + modeTxt + ' · ' + (s.opts.legMode === 'best' ? 'best of ' : 'first to ') + s.opts.legs + ' legs'));
+      h('div', { class: 'info-pill' }, 'Cricket ' + modeTxt + (s.opts.numbers === 'random' ? ' · Zufall: ' + s.targets.filter(t => t !== 25).join(', ') + ', Bull' : '') + ' · ' + (s.opts.legMode === 'best' ? 'best of ' : 'first to ') + s.opts.legs + ' legs'));
 
     const slots = [0, 1, 2].map(k => {
       const d = s.visit[k];
@@ -141,7 +152,7 @@
       return h('div', { class: 'vdart' }, '');
     });
     const pad = DG.dartPad(ui, {
-      allowed: s.inputMode === 'targets' ? new Set(TARGETS) : null,
+      allowed: s.inputMode === 'targets' ? new Set(s.targets) : null,
       onDart: d => throwDart(s, d, ctx), onEnd: () => finishVisit(s, ctx), endLabel: 'Rest = daneben',
     }, () => ctx.rerender());
     const inputBox = h('div', { class: 'inputbox' }, h('div', { class: 'input-head' }, h('div', { class: 'visit-darts' }, slots)), pad);
@@ -185,6 +196,8 @@
     id: 'cricket', title: 'Cricket', sub: '15–20 & Bull schließen', icon: '✕',
     inputModes: ['targets', 'single'], inputModeLabels: { targets: 'Cricket-Felder', single: 'Alle Felder' },
     options: [
+      { key: 'numbers', label: 'Zahlen', type: 'pills', choices: [['standard', '15–20 + Bull'], ['random', 'Zufall (6 aus 1–20) + Bull']], def: 'standard',
+        hint: o => o.numbers === 'random' ? 'In jedem Leg werden 6 neue Zufallszahlen gezogen; Bull ist immer dabei.' : '' },
       { key: 'mode', label: 'Variante', type: 'pills', choices: [['standard', 'Standard'], ['cutthroat', 'Cut Throat'], ['noscore', 'Ohne Punkte']], def: 'standard',
         hint: o => ({ standard: 'Punkte auf offene Felder bekommst du selbst – gewinnt, wer alles zu hat und vorne liegt.',
           cutthroat: 'Punkte gehen an Gegner, die das Feld noch offen haben – wenigste Punkte gewinnt.',

@@ -293,6 +293,14 @@ DG.statList = function (rows) {
   return h('div', { class: 'statlist' }, rows.map(([l, v]) => h('div', { class: 'line' }, h('span', null, l), h('b', null, v))));
 };
 DG.statTable = function (players, rowDefs, activeIdx) {
+  if (players.length > 3) {
+    // Viele Spieler: gedrehte Tabelle (eine Zeile je Spieler), damit sie in die schmale Spalte passt
+    return h('div', { class: 'statlist' },
+      h('table', { class: 'stattable turned' },
+        h('thead', null, h('tr', null, h('th', null, 'Spieler'), rowDefs.map(([label]) => h('th', { title: label }, label)))),
+        h('tbody', null, players.map((p, i) => h('tr', { class: i === activeIdx ? 'act' : '' },
+          h('td', null, p.name), rowDefs.map(([, fn]) => h('td', null, fn(p, i))))))));
+  }
   return h('div', { class: 'statlist' },
     h('table', { class: 'stattable' },
       h('thead', null, h('tr', null, h('th', null, ''), players.map((p, i) => h('th', { style: i === activeIdx ? 'color:var(--yellow)' : '' }, p.name)))),
@@ -301,3 +309,37 @@ DG.statTable = function (players, rowDefs, activeIdx) {
 
 /** Legs-Ziel berechnen */
 DG.legsNeeded = (mode, n) => mode === 'best' ? Math.floor(n / 2) + 1 : n;
+
+/* ---------- Alles passend machen (kein Überlauf aus Boxen) ----------
+ * 1. Tabellen (Protokoll, Cricket-Tafel, Statistik, Ergebnis): Schrift über --fs leicht verkleinern (bis 75 %),
+ *    dann Zeilen umbrechen lassen (Zeilen werden höher statt breiter), erst danach weiter verkleinern (bis 40 %).
+ * 2. Einzelne Textfelder (Namen, Infozeilen, Tasten …): Schrift verkleinern (bis 55 %), danach umbrechen. */
+DG.fitAll = function (root) {
+  const over = el => el.scrollWidth > el.clientWidth + 1;
+  root.querySelectorAll('.sheet, .cboard, .statlist, .result .card').forEach(wrap => {
+    const table = wrap.querySelector('table');
+    if (!table) return;
+    table.style.removeProperty('--fs');
+    table.classList.remove('fitwrap');
+    let f = 1;
+    // erst nur leicht verkleinern, dann Zeilen umbrechen lassen (höhere Zeilen), erst danach weiter verkleinern
+    while (over(wrap) && f > 0.76) { f -= 0.05; table.style.setProperty('--fs', f.toFixed(2)); }
+    if (over(wrap)) table.classList.add('fitwrap');
+    while (over(wrap) && f > 0.41) { f -= 0.05; table.style.setProperty('--fs', f.toFixed(2)); }
+  });
+  root.querySelectorAll('.togo .name, .togo .sub, .togo .big, .togo .mid, .togo .checkout, .info-pill, .hintbar, .vdart, .key, .tile h2, .tile p, .statlist .line, .pillbtn, .winner b').forEach(el => {
+    // etwas Luft lassen: bei Ellipsen-Texten meldet der Browser Bruchteil-Überlauf nicht
+    const tight = e => {
+      if (getComputedStyle(e).textOverflow !== 'ellipsis') return over(e);
+      const cs = getComputedStyle(e), r = document.createRange();
+      r.selectNodeContents(e);
+      const avail = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      return r.getBoundingClientRect().width > avail - 0.5;
+    };
+    if (!el.offsetParent || !tight(el)) return;
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    const min = fs * 0.55;
+    while (tight(el) && fs > min) { fs *= 0.92; el.style.fontSize = fs.toFixed(1) + 'px'; }
+    if (over(el)) el.classList.add('fitwrap-text');
+  });
+};
