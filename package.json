@@ -1,0 +1,16 @@
+{
+  "name": "dragongames",
+  "version": "1.0.0",
+  "description": "Dragongames – Dart-Trainingssoftware (reine HTML/JS/CSS). Build erzeugt eine einzelne, minifizierte und obfuskierte index.html.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "clean-css": "^5.3.3",
+    "html-minifier-terser": "^7.2.0",
+    "javascript-obfuscator": "^4.1.1",
+    "terser": "^5.36.0"
+  }
+}

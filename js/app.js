@@ -19,6 +19,7 @@
     future: [],   // für Wiederholen (Strg+Umschalt+Z)
     ui: { typed: '', dbuf: '', mult: 1, sel: null },
     padHidden: false,
+    statsOpen: false,
   };
 
   const LOGO = '<img src="img/dartdragons.png" alt="Dartdragons Moosbach">';
@@ -112,6 +113,7 @@
     const players = App.names.slice(0, App.playerCount).map((n, i) => (n || '').trim() || 'Spieler ' + (i + 1));
     App.state = g.create(players, { ...App.optsByGame[App.gameId] });
     App.history = [];
+    App.statsOpen = false;
     App.future = [];
     resetUi();
     App.screen = 'game';
@@ -160,7 +162,7 @@
       { label: 'Verlassen', key: 'Enter', value: true, cls: 'bigbtn' }]);
     if (v) goHome();
   }
-  function goHome() { document.querySelectorAll('.toast').forEach(t => t.remove()); App.screen = 'home'; App.state = null; render(); }
+  function goHome() { document.querySelectorAll('.toast').forEach(t => t.remove()); App.statsOpen = false; App.screen = 'home'; App.state = null; render(); }
 
   function renderGame() {
     const g = DG.games[App.gameId];
@@ -171,6 +173,33 @@
       : null;
     const body = h('div', { class: 'game' + (App.padHidden ? ' nopad' : '') });
     g.render(s, body, ctx);
+    // Hochformat: Statistik-Spalten in ein ausklappbares Panel (Drawer) auslagern,
+    // damit Spielerkarten + Protokoll + Ziffernblock ohne Scrollen auf einen Screen passen.
+    if (isPortrait()) {
+      const main = body.querySelector('.game-main');
+      if (main) {
+        const statCols = [];
+        [...main.children].forEach(col => {
+          if (col.querySelector('.inputbox')) col.classList.add('play-col');
+          else { col.classList.add('stats-col'); statCols.push(col); }
+        });
+        if (statCols.length) {
+          const names = [...body.querySelectorAll('.togo .name')].map(n => n.textContent);
+          statCols.forEach((col, i) => {
+            // Zwei-Spieler-Listen tragen keinen Namen – im Drawer ergänzen (Tabellen haben ihn schon)
+            if (!col.querySelector('table.stattable')) {
+              col.insertBefore(h('div', { class: 'stats-name' }, names[i] || ('Spieler ' + (i + 1))), col.firstChild);
+            }
+          });
+          const drawer = h('div', { class: 'stats-drawer' },
+            h('div', { class: 'stats-drawer-head' }, h('span', null, 'Statistik'),
+              h('button', { class: 'pillbtn', onclick: toggleStats }, 'Schließen ✕')));
+          statCols.forEach(c => drawer.appendChild(c));
+          main.appendChild(drawer);
+        }
+      }
+    }
+
     // Bildschirm-Tastatur ein-/ausklappen (für reine Tastatur-Bedienung)
     body.querySelectorAll('.inputbox').forEach(box => {
       if (App.padHidden) box.classList.add('collapsed');
@@ -182,9 +211,14 @@
         h('button', { class: 'pillbtn', onclick: leaveGame }, '⇦ Menü', h('span', { class: 'kbd' }, 'Esc')),
         h('button', { class: 'pillbtn', onclick: undo, title: 'Rückgängig (Strg+Z oder X)' }, '↶ Zurück', h('span', { class: 'kbd' }, 'Strg+Z')),
         h('button', { class: 'pillbtn', onclick: redo, disabled: !App.future.length, style: App.future.length ? '' : 'opacity:.4', title: 'Wiederholen (Strg+Umschalt+Z oder Strg+Y)' }, '↷ Vor', h('span', { class: 'kbd' }, 'Strg+⇧+Z')),
-        modeBtn]),
+        modeBtn,
+        h('button', { class: 'pillbtn stats-toggle' + (App.statsOpen ? ' on' : ''), onclick: toggleStats, title: 'Statistik ein-/ausblenden' }, '📊 Statistik')]),
       body];
   }
+  // Hochformat auf Tablets: eine Spalte, Statistik als ausklappbares Panel
+  function isPortrait() { return window.matchMedia('(orientation: portrait)').matches && window.innerWidth <= 1100; }
+  function toggleStats() { App.statsOpen = !App.statsOpen; render(); }
+
   function togglePad() { App.padHidden = !App.padHidden; render(); }
 
   function toggleInput() {
@@ -226,6 +260,7 @@
     else if (App.screen === 'game') parts = renderGame();
     else parts = renderResult();
     parts.forEach(p => p && root.appendChild(p));
+    document.body.classList.toggle('stats-open', !!App.statsOpen && App.screen === 'game' && isPortrait());
     DG.fitAll(root); // Texte und Tabellen in ihre Boxen einpassen
     // Wurfprotokoll immer ans Ende scrollen
     root.querySelectorAll('.sheet').forEach(e => {

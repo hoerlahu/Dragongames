@@ -30,12 +30,14 @@ body {
   color: #fff;
   font-family: var(--font);
   user-select: none;
+  overscroll-behavior: none;
+  touch-action: manipulation;
   overflow: hidden;
 }
 button { font-family: inherit; color: inherit; cursor: pointer; }
 input, select { font-family: inherit; }
 
-#app { height: 100vh; display: flex; flex-direction: column; }
+#app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 
 /* ---------- Topbar ---------- */
 .topbar {
@@ -170,7 +172,7 @@ input, select { font-family: inherit; }
 .info-row { display: flex; gap: 8px; }
 .info-row .info-pill { flex: 1; }
 
-.sheet { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); overflow: auto; flex: 1; min-height: 110px; }
+.sheet { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); overflow: auto; overscroll-behavior: contain; flex: 1; min-height: 110px; }
 .sheet table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sheet th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-size: calc(clamp(12px, min(1vw, 1.8vh), 16px) * var(--fs, 1)); letter-spacing: 1px; padding: 8px 6px; text-transform: uppercase; }
 .sheet td.sc { background: rgba(0, 0, 0, .25); }
@@ -349,3 +351,72 @@ table.fitwrap td { white-space: normal; overflow-wrap: normal; word-break: norma
 .stattable.turned th:first-child { color: #fff; }
 .stattable.turned td:first-child { color: #fff; white-space: normal; overflow-wrap: break-word; max-width: 9em; }
 .stattable.turned tr.act td { color: var(--yellow); }
+
+
+/* ================= Touch-Geräte (Tablet / Handy) ================= */
+@media (pointer: coarse) {
+  .kbd { display: none; }                 /* Tastatur-Hinweise ohne Tastatur ausblenden */
+  .key { min-height: 52px; }
+  .key.small { min-height: 44px; }
+  .pillbtn { padding: 9px 13px; }
+  .tile:hover, .key:hover, .pill:hover, .pillbtn:hover,
+  .bigbtn:hover, .sheet td.click:hover { filter: none; box-shadow: var(--shadow); } /* keine Hover-Effekte auf Touch */
+}
+
+/* ================= Hochformat (Tablet portrait) ================= */
+.stats-toggle { display: none; }          /* nur im Hochformat */
+.stats-drawer { display: none; }
+
+@media (orientation: portrait) and (max-width: 1100px) {
+  /* Topbar kompakt */
+  .topbar { padding: 6px 10px; gap: 6px; }
+  .topbar .actions { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .pillbtn { padding: 8px 11px; font-size: 13px; }
+  .logo { font-size: 20px; }
+  .logo img { height: 34px; }
+  .stats-toggle { display: inline-flex; }
+
+  /* Startbildschirm: Logo nicht hinter den Header klemmen */
+  .home { justify-content: flex-start; padding: 2.5vh 4vw 4vh; }
+  .home-logo img { height: clamp(78px, 13vh, 150px); }
+
+  /* Spielbereich: eine Spalte, Eingabe bleibt unten sichtbar */
+  .game { gap: 8px; padding: 8px; }
+  .game-main.two, .game-main.multi { grid-template-columns: 1fr; overflow: visible; }
+  .play-col { min-height: 0; }
+
+  /* Spielerkarten: 2 nebeneinander, ab 3 Spielern 2x2 */
+  .togo-row { flex-wrap: wrap; }
+  .togo { flex: 1 1 44%; padding: 6px 10px 8px; }
+  .togo .name { font-size: 16px; }
+  .togo .sub { font-size: 12px; }
+  .togo .big { font-size: clamp(38px, 12vw, 84px); }
+  .togo .big.target { font-size: clamp(32px, 10vw, 72px); }
+  .togo .mid { font-size: clamp(16px, 4.2vw, 24px); }
+  .togo .checkout { font-size: 15px; }
+  .togo .atc-track span { width: 20px; }
+
+  /* Größere Touch-Flächen für die Eingabe */
+  .key { min-height: 58px; font-size: 22px; }
+  .key.small { min-height: 46px; font-size: 16px; }
+  .key.big { min-height: 64px; font-size: 24px; }
+  .typed, .vdart, .hintbar, .padtoggle { height: 58px; }
+  .pad { gap: 7px; }
+
+  /* Statistik als Vollbild-Panel (Drawer), per Button ein-/ausblendbar */
+  body.stats-open { overflow: hidden; }
+  body.stats-open .stats-drawer {
+    display: flex; flex-direction: column; gap: 12px;
+    position: fixed; inset: 0; z-index: 70;
+    background: var(--bg); padding: 12px 12px 18px; overflow: auto; overscroll-behavior: contain;
+  }
+  .stats-drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 20px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase;
+    position: sticky; top: 0; background: var(--bg); padding: 4px 2px 8px;
+  }
+  .stats-drawer .stats-col { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 12px; }
+  .stats-drawer .statlist { background: none; box-shadow: none; }
+  .stats-name { font-weight: 800; font-size: 18px; margin-bottom: 4px; color: var(--accent); }
+  .stats-drawer .statlist .line { font-size: 18px; padding: 7px 4px; }
+}
