@@ -342,4 +342,33 @@ DG.fitAll = function (root) {
     while (tight(el) && fs > min) { fs *= 0.92; el.style.fontSize = fs.toFixed(1) + 'px'; }
     if (over(el)) el.classList.add('fitwrap-text');
   });
+  // Cricket-Marks an die tatsächliche Zeilenhöhe anpassen (groß auf Tablet, klein auf schmalen Panels)
+  root.querySelectorAll('.cboard').forEach(b => {
+    const marks = b.querySelectorAll('.mark');
+    if (!marks.length) return;
+    marks.forEach(m => m.style.removeProperty('font-size'));
+    const cell = b.querySelector('td');
+    const h = cell ? cell.getBoundingClientRect().height : 0;
+    if (!h) return;
+    const size = Math.max(18, Math.min(h * 0.6, 78));
+    marks.forEach(m => { m.style.fontSize = size.toFixed(0) + 'px'; });
+  });
 };
+
+/* Touch-Doppelklick-Schutz: iOS feuert nach DOM-Neuaufbau im Klick-Handler
+   gelegentlich einen zweiten "Geister-Klick". Ein echter Tipp/Klick wird von
+   einem frischen pointerdown/touchstart begleitet und "scharf" gestellt; ein
+   Klick ohne vorausgehenden Druck (oder <60ms nach dem letzten) wird verworfen.
+   Schnelle, echte Wiederholungen bleiben erlaubt, da jeder eigenen Druck hat. */
+(function () {
+  let armed = true, lastOk = 0;
+  const arm = () => { armed = true; };
+  document.addEventListener('pointerdown', arm, true);
+  document.addEventListener('touchstart', arm, true);
+  document.addEventListener('keydown', arm, true);
+  document.addEventListener('click', e => {
+    const now = Date.now();
+    if (!armed || now - lastOk < 60) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    armed = false; lastOk = now;
+  }, true);
+})();

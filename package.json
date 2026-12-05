@@ -5,7 +5,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "build:all": "node build.mjs --all"
   },
   "devDependencies": {
     "clean-css": "^5.3.3",

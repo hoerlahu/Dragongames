@@ -1,0 +1,28 @@
+/* TSV Schnelldorf – helles Theme (Vereinsfarbe Weiß/Grün, Farben von tsv-schnelldorf.de) */
+:root {
+  /* Akzent (Vereinsgrün) */
+  --accent: #00802f;
+  --accent-dark: #00631f;
+  --accent-rgb: 0, 128, 47;
+  --on-accent: #ffffff;
+
+  /* Helles Theme: Schrift dunkel, Overlays/Linien dunkel, Vertiefungen dezent */
+  --text: #15241a;           /* dunkles Grün-Anthrazit – hoher Kontrast auf Hell */
+  --muted: #566a5c;          /* gedämpfte Schrift, noch gut lesbar */
+  --ovl: 0, 0, 0;            /* Trennlinien/Overlays dunkel auf hellem Grund */
+  --shade: 0, 0, 0;          /* Vertiefungen = dezentes Grau */
+  --field: rgba(0, 0, 0, 0.07); /* Eingabefelder hell (einheitlich mit den Pills) */
+  --sink: rgba(0, 0, 0, 0.08);  /* flächige Vertiefung hell (Zielspalte, Wurf-Slots, Score-Spalten) */
+
+  /* Flächen hell */
+  --bg: #eef3ee;             /* heller, leicht grünlicher Hintergrund */
+  --panel: #ffffff;          /* Topbar, Panels, Listen */
+  --card-a: #ffffff;
+  --card-b: #f0f5f0;
+  --card-hi-a: #d2efd9;      /* aktiver Spieler: helles Grün */
+  --card-hi-b: #bfe6c8;
+
+  --yellow: #a15c00;         /* dunkleres Amber – auf Hell lesbar (Eingabe/Checkout) */
+  --green: #00802f;          /* Vereinsgrün statt Neongrün – auf Hell lesbar (zu/Treffer) */
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}

@@ -1,0 +1,40 @@
+/* Vereins-Farben – überschreibt nur das, was sich vom Standard unterscheidet.
+   Wird beim Build NACH der Basis-CSS eingefügt, gewinnt also.
+
+   Die App ist theme-fähig. Wichtigste Variablen:
+     --accent / --accent-dark / --accent-rgb   Akzent (Vereinsfarbe)
+     --on-accent                               Textfarbe AUF der Akzentfarbe
+     --text                                    Hauptschriftfarbe
+     --muted                                   gedämpfte Schrift
+     --ovl   (als "R, G, B")                   helle/dunkle Overlays & Trennlinien
+     --shade (als "R, G, B")                   Vertiefungen & Schatten
+     --bg / --panel / --card-a / --card-b      Flächen
+     --card-hi-a / --card-hi-b                 aktiver Spieler
+     --yellow                                  Eingabe-/Checkout-Hinweise
+*/
+
+/* ---- Beispiel DUNKLES Theme (wie Standard, nur andere Akzentfarbe) ---- */
+:root {
+  --accent: #1e88e5;            /* z. B. Vereinsblau */
+  --accent-dark: #1565c0;
+  --accent-rgb: 30, 136, 229;
+  --on-accent: #ffffff;
+}
+
+/* ---- Beispiel HELLES Theme (weiße/helle Vereinsfarbe) ----
+   (zum Aktivieren diesen Block einkommentieren und den oberen ggf. anpassen)
+:root {
+  --text: #15241a;             /* dunkle Schrift für Kontrast auf Hell */
+  --muted: #566a5c;
+  --ovl: 0, 0, 0;              /* Overlays/Linien dunkel auf hellem Grund */
+  --shade: 0, 0, 0;
+  --bg: #eef3ee;
+  --panel: #ffffff;
+  --card-a: #ffffff;
+  --card-b: #f0f5f0;
+  --card-hi-a: #d2efd9;        /* aktiver Spieler: helle Akzent-Tönung */
+  --card-hi-b: #bfe6c8;
+  --yellow: #a15c00;           /* dunkleres Amber, auf Hell lesbar */
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+*/

@@ -41,7 +41,7 @@
   function renderHome() {
     const tiles = DG.gameOrder.map((id, i) => {
       const g = DG.games[id];
-      return h('button', { class: 'tile' + (i === 0 ? ' primary' : ''), onclick: () => openSetup(id) },
+      return h('button', { class: 'tile', onclick: () => openSetup(id) },
         h('span', { class: 'fkey' }, 'F' + (i + 1)),
         h('div', { class: 'icon' }, g.icon),
         h('h2', null, g.title),
